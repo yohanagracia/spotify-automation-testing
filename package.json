@@ -1,0 +1,19 @@
+{
+  "name": "spotify-automation-testing",
+  "version": "1.0.0",
+  "description": "Pengujian otomatis multi-level pada Spotify (Web API & Web Player) - Project Akhir KPPL Kelompok 2",
+  "scripts": {
+    "test": "jest --runInBand --verbose",
+    "test:search": "jest api-tests/search.test.js --runInBand --verbose"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "dotenv": "^16.4.5",
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testTimeout": 20000
+  }
+}
