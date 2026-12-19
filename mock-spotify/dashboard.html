@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock API Server - Dasbor Pengujian</title>
+<style>
+  :root { --bg:#121212; --card:#181818; --card2:#242424; --text:#fff; --muted:#b3b3b3; --green:#1ed760; --red:#f15e6c; --amber:#ffc864; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:linear-gradient(180deg,#1f3a2a 0,#121212 320px); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:980px; margin:0 auto; padding:32px 20px 60px; }
+  header { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .logo { width:56px; height:56px; border-radius:50%; background:var(--green); display:grid; place-items:center; font-size:28px; color:#000; font-weight:800; }
+  h1 { margin:0; font-size:28px; letter-spacing:-.5px; }
+  .sub { color:var(--muted); font-size:14px; margin-top:4px; }
+  .badge { margin-left:auto; padding:6px 14px; border-radius:999px; background:var(--card2); font-size:13px; font-weight:600; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--green); margin-right:7px; animation:pulse 1.6s infinite; }
+  .off .dot { background:var(--red); animation:none; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(30,215,96,.6)} 70%{box-shadow:0 0 0 9px rgba(30,215,96,0)} 100%{box-shadow:0 0 0 0 rgba(30,215,96,0)} }
+  .notice { margin:20px 0; padding:12px 16px; border-left:4px solid var(--amber); background:rgba(255,200,100,.08); border-radius:6px; font-size:13.5px; color:#e9d7b0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:26px; }
+  .card { background:var(--card); border-radius:10px; padding:18px; }
+  .card .label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+  .card .num { font-size:34px; font-weight:800; margin-top:6px; }
+  .num.g { color:var(--green); } .num.r { color:var(--red); } .num.a { color:var(--amber); }
+  h2 { font-size:18px; margin:30px 0 12px; }
+  h3 { font-size:14px; margin:0 0 10px; color:var(--muted); font-weight:600; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:10px; overflow:hidden; font-size:13.5px; }
+  th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.8px; padding:12px 14px; background:var(--card2); }
+  td { padding:10px 14px; border-top:1px solid #2a2a2a; font-family:ui-monospace,Consolas,monospace; }
+  .m { font-weight:700; } .GET{color:#7cc4ff} .POST{color:var(--green)} .PUT{color:var(--amber)} .DELETE{color:var(--red)}
+  .s2{color:var(--green)} .s4{color:var(--amber)} .s5{color:var(--red)}
+  .empty { color:var(--muted); text-align:center; padding:22px; font-family:inherit; }
+  .groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; margin-bottom:14px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; }
+  button { background:var(--green); color:#000; border:0; border-radius:999px; padding:9px 16px; font-weight:700; font-size:13px; cursor:pointer; }
+  button.ghost { background:transparent; color:#fff; border:1px solid #555; }
+  button:hover { transform:scale(1.03); }
+  button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  pre { background:#0b0b0b; border-radius:10px; padding:14px; margin:0; font-size:13px; overflow:auto; min-height:70px; color:#cfe9d8; }
+  .state { font-size:13px; color:var(--muted); margin:8px 0 12px; }
+  .state b { color:var(--text); font-family:ui-monospace,Consolas,monospace; }
+  .pass { color:var(--green); font-weight:700; } .fail { color:var(--red); font-weight:700; }
+  footer { margin-top:36px; color:var(--muted); font-size:12.5px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">M</div>
+    <div>
+      <h1>Mock API Server</h1>
+      <div class="sub">Dasbor alat bantu pengujian &middot; Kelompok 2 KPPL</div>
+    </div>
+    <div class="badge" id="badge" data-testid="server-status"><span class="dot"></span><span id="badgeText">ONLINE</span></div>
+  </header>
+
+  <div class="notice">Ini server <b>tiruan</b> buatan kelompok untuk pengujian JMeter, Supertest, dan Playwright. Semua data palsu. Ini <b>bukan</b> layanan resmi Spotify dan tidak berafiliasi dengan Spotify.</div>
+
+  <div class="grid">
+    <div class="card"><div class="label">Total request</div><div class="num" id="total" data-testid="stat-total">0</div></div>
+    <div class="card"><div class="label">Sukses (2xx)</div><div class="num g" id="ok" data-testid="stat-ok">0</div></div>
+    <div class="card"><div class="label">Error klien (4xx)</div><div class="num a" id="c4" data-testid="stat-4xx">0</div></div>
+    <div class="card"><div class="label">Error server (5xx)</div><div class="num r" id="c5" data-testid="stat-5xx">0</div></div>
+    <div class="card"><div class="label">Uptime</div><div class="num" id="up" style="font-size:26px;margin-top:12px">0 dtk</div></div>
+  </div>
+
+  <h2>Endpoint tersedia</h2>
+  <table>
+    <tr><th>Metode</th><th>Path</th><th>Respons sukses</th></tr>
+    <tr><td class="m GET">GET</td><td>/v1/search?q=...</td><td>200</td></tr>
+    <tr><td class="m POST">POST</td><td>/v1/users/:userId/playlists</td><td>201</td></tr>
+    <tr><td class="m GET">GET</td><td>/v1/playlists/:id</td><td>200</td></tr>
+    <tr><td class="m POST">POST</td><td>/v1/playlists/:id/tracks</td><td>201</td></tr>
+    <tr><td class="m DELETE">DELETE</td><td>/v1/playlists/:id/tracks</td><td>200</td></tr>
+    <tr><td class="m PUT">PUT</td><td>/v1/me/player/play, /pause</td><td>204</td></tr>
+    <tr><td class="m POST">POST</td><td>/v1/me/player/next, /previous</td><td>204</td></tr>
+  </table>
+
+  <h2>Request terakhir (live)</h2>
+  <table>
+    <tr><th>Waktu</th><th>Metode</th><th>Path</th><th>Status</th><th>Durasi</th></tr>
+    <tbody id="log"><tr><td colspan="5" class="empty">Belum ada request. Jalankan JMeter atau tombol uji di bawah.</td></tr></tbody>
+  </table>
+
+  <h2>Coba langsung</h2>
+  <div class="state">Playlist aktif: <b id="plid" data-testid="playlist-id">(belum ada)</b> &middot; Lagu di playlist: <b id="plcount" data-testid="playlist-count">0</b></div>
+  <div class="groups">
+    <div class="card">
+      <h3>Pencarian</h3>
+      <div class="actions">
+        <button data-testid="btn-search-valid" onclick="run('Pencarian valid','GET','/v1/search?q=coba&type=track')">Cari "coba"</button>
+        <button class="ghost" data-testid="btn-search-empty" onclick="run('Pencarian kosong','GET','/v1/search?q=')">Kata kunci kosong</button>
+        <button class="ghost" data-testid="btn-search-notoken" onclick="run('Tanpa token','GET','/v1/search?q=coba',null,false)">Tanpa token</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Manajemen playlist</h3>
+      <div class="actions">
+        <button data-testid="btn-pl-create" onclick="createPl()">Buat playlist</button>
+        <button data-testid="btn-pl-add" onclick="addTrack()">Tambah lagu</button>
+        <button class="ghost" data-testid="btn-pl-view" onclick="viewPl()">Lihat isi</button>
+        <button class="ghost" data-testid="btn-pl-remove" onclick="removeTrack()">Hapus lagu</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Pemutaran</h3>
+      <div class="actions">
+        <button data-testid="btn-play" onclick="run('Play','PUT','/v1/me/player/play')">Play</button>
+        <button class="ghost" data-testid="btn-pause" onclick="run('Pause','PUT','/v1/me/player/pause')">Pause</button>
+        <button class="ghost" data-testid="btn-next" onclick="run('Next','POST','/v1/me/player/next')">Next</button>
+        <button class="ghost" data-testid="btn-prev" onclick="run('Previous','POST','/v1/me/player/previous')">Previous</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions" style="margin-bottom:12px">
+    <button data-testid="btn-flow" onclick="runFlow()">Jalankan alur lengkap</button>
+    <button class="ghost" data-testid="btn-reset" onclick="resetStats()">Reset penghitung</button>
+  </div>
+  <div class="state">Hasil terakhir: <b id="lastStatus" data-testid="last-status">-</b></div>
+  <pre id="out" data-testid="output">Klik salah satu tombol untuk melihat hasilnya.</pre>
+
+  <h2>Hasil alur lengkap</h2>
+  <table>
+    <tr><th>Langkah</th><th>Diharapkan</th><th>Aktual</th><th>Hasil</th></tr>
+    <tbody id="flow" data-testid="flow-result"><tr><td colspan="4" class="empty">Klik "Jalankan alur lengkap": cari, buat playlist, tambah lagu, lihat, hapus lagu, lalu play, pause, next, previous.</td></tr></tbody>
+  </table>
+
+  <footer>Berjalan di localhost:8089 &middot; data disimpan di memori dan hilang saat server dimatikan</footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const cls = (s) => (s < 300 ? "s2" : s < 500 ? "s4" : "s5");
+const TRACK = "mock:track:1";
+let playlistId = null;
+
+async function refresh() {
+  try {
+    const d = await (await fetch("/__stats")).json();
+    $("total").textContent = d.total;
+    $("ok").textContent = d.ok;
+    $("c4").textContent = d.clientError;
+    $("c5").textContent = d.serverError;
+    $("up").textContent = d.uptimeSec < 120 ? d.uptimeSec + " dtk" : Math.floor(d.uptimeSec / 60) + " mnt";
+    $("log").innerHTML = d.log.length
+      ? d.log.map((l) => `<tr><td>${l.time}</td><td class="m ${l.method}">${l.method}</td><td>${l.path}</td><td class="${cls(l.status)}">${l.status}</td><td>${l.ms} ms</td></tr>`).join("")
+      : '<tr><td colspan="5" class="empty">Belum ada request. Jalankan JMeter atau tombol uji di bawah.</td></tr>';
+    $("badge").classList.remove("off"); $("badgeText").textContent = "ONLINE";
+  } catch (e) {
+    $("badge").classList.add("off"); $("badgeText").textContent = "OFFLINE";
+  }
+}
+
+async function api(method, path, body, auth = true) {
+  const headers = {};
+  if (auth) headers.Authorization = "Bearer tokenpalsu";
+  if (body) headers["Content-Type"] = "application/json";
+  const r = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const text = await r.text();
+  let data = text; try { data = JSON.parse(text); } catch (e) {}
+  return { status: r.status, data };
+}
+
+function show(label, res) {
+  const pretty = typeof res.data === "string" ? (res.data || "(tanpa isi)") : JSON.stringify(res.data, null, 2);
+  $("out").textContent = label + "\nHTTP " + res.status + "\n" + pretty;
+  $("lastStatus").textContent = res.status;
+  refresh();
+}
+
+async function run(label, method, path, body, auth = true) {
+  show(label, await api(method, path, body, auth));
+}
+
+function setPl(pl) {
+  playlistId = pl ? pl.id : null;
+  $("plid").textContent = pl ? pl.id : "(belum ada)";
+  $("plcount").textContent = pl ? pl.tracks.length : 0;
+}
+
+async function createPl() {
+  const res = await api("POST", "/v1/users/user1/playlists", { name: "Playlist Uji" });
+  if (res.status === 201) setPl(res.data);
+  show("Buat playlist", res);
+}
+async function addTrack() {
+  if (!playlistId) return show("Tambah lagu", { status: 0, data: "Buat playlist dulu." });
+  const res = await api("POST", `/v1/playlists/${playlistId}/tracks`, { uris: [TRACK] });
+  if (res.status === 201) $("plcount").textContent = +$("plcount").textContent + 1;
+  show("Tambah lagu", res);
+}
+async function viewPl() {
+  if (!playlistId) return show("Lihat isi", { status: 0, data: "Buat playlist dulu." });
+  const res = await api("GET", `/v1/playlists/${playlistId}`);
+  if (res.status === 200) setPl(res.data);
+  show("Lihat isi playlist", res);
+}
+async function removeTrack() {
+  if (!playlistId) return show("Hapus lagu", { status: 0, data: "Buat playlist dulu." });
+  const res = await api("DELETE", `/v1/playlists/${playlistId}/tracks`, { tracks: [{ uri: TRACK }] });
+  if (res.status === 200) { const v = await api("GET", `/v1/playlists/${playlistId}`); if (v.status === 200) setPl(v.data); }
+  show("Hapus lagu", res);
+}
+
+async function runFlow() {
+  const rows = [];
+  let id = null;
+  const steps = [
+    ["Cari lagu", 200, () => api("GET", "/v1/search?q=coba&type=track")],
+    ["Cari tanpa kata kunci", 400, () => api("GET", "/v1/search?q=")],
+    ["Cari tanpa token", 401, () => api("GET", "/v1/search?q=coba", null, false)],
+    ["Buat playlist", 201, async () => { const r = await api("POST", "/v1/users/user1/playlists", { name: "Alur Lengkap" }); if (r.status === 201) id = r.data.id; return r; }],
+    ["Tambah lagu", 201, () => api("POST", `/v1/playlists/${id}/tracks`, { uris: [TRACK] })],
+    ["Lihat isi playlist", 200, () => api("GET", `/v1/playlists/${id}`)],
+    ["Hapus lagu", 200, () => api("DELETE", `/v1/playlists/${id}/tracks`, { tracks: [{ uri: TRACK }] })],
+    ["Play", 204, () => api("PUT", "/v1/me/player/play")],
+    ["Pause", 204, () => api("PUT", "/v1/me/player/pause")],
+    ["Next", 204, () => api("POST", "/v1/me/player/next")],
+    ["Previous", 204, () => api("POST", "/v1/me/player/previous")],
+  ];
+  for (const [name, expected, fn] of steps) {
+    const res = await fn();
+    const ok = res.status === expected;
+    rows.push(`<tr><td>${name}</td><td>${expected}</td><td>${res.status}</td><td class="${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"}</td></tr>`);
+    $("flow").innerHTML = rows.join("");
+  }
+  $("lastStatus").textContent = "alur selesai";
+  refresh();
+}
+
+async function resetStats() { await fetch("/__reset", { method: "POST" }); refresh(); }
+refresh(); setInterval(refresh, 1000);
+</script>
+</body>
+</html>

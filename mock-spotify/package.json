@@ -1,0 +1,8 @@
+{
+  "name": "mock-spotify",
+  "version": "1.0.0",
+  "description": "Mock server tiruan untuk performance testing (data palsu, bukan data Spotify)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^4.19.2" }
+}
